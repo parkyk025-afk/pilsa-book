@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>필사책 관리자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root {
+  --paper: #eaf1fb; --card: #fbfdff; --ink: #1a2230; --muted: #5a6575; --line: #c9d3cf; --grid: #dde4e0;
+  --cover: #00295e; --cover-2: #0b4a9c; --gold: #d1ad5c; --gold-soft: #e9d6a6; --cream: #f4ecd6;
+  --accent: #00295e; --accent-ink: #ffffff; --accent-soft: #dfeafa; --bar: #1f6fd1; --bar-hi: #00295e; --warn: #b4441d; --ok: #1f7a4d;
+  --display: "Archivo", "Noto Sans KR", sans-serif; --serif: "Cinzel", serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --body: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10151c; --card: #171e27; --ink: #e8edf2; --muted: #9aa6b4; --line: #2f3944; --grid: #252e38;
+    --cover: #16223d; --cover-2: #22345c; --accent: #dcb968; --accent-ink: #141a26; --accent-soft: #2a3245;
+    --bar: #8fa8e0; --bar-hi: #dcb968; --warn: #f08a5d; --ok: #5fd39a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10151c; --card: #171e27; --ink: #e8edf2; --muted: #9aa6b4; --line: #2f3944; --grid: #252e38;
+  --cover: #16223d; --cover-2: #22345c; --accent: #dcb968; --accent-ink: #141a26; --accent-soft: #2a3245;
+  --bar: #8fa8e0; --bar-hi: #dcb968; --warn: #f08a5d; --ok: #5fd39a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.55 var(--body); padding: 24px max(16px, env(safe-area-inset-right)) 56px max(16px, env(safe-area-inset-left)); }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+.wrap > * { min-width: 0; }
+[hidden] { display: none !important; }
+.top { background: radial-gradient(120% 140% at 30% 0%, var(--cover-2), var(--cover) 62%); color: var(--gold); border-radius: 16px; padding: 20px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.eyebrow { font-family: var(--serif); font-size: 12px; letter-spacing: .2em; color: var(--gold-soft); }
+h1 { margin: 4px 0 0; font-family: var(--serif); font-size: clamp(22px, 4vw, 34px); letter-spacing: .05em; }
+.top .meta { font-size: 12.5px; color: #c9cfdc; text-align: right; }
+.top .meta a { color: var(--gold-soft); }
+.demo { border: 1px dashed var(--warn); color: var(--warn); background: var(--card); border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 700; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.login { max-width: 460px; display: grid; gap: 10px; }
+.login h2, .card h2 { margin: 0; font-size: 16px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+input[type=text], input[type=password], input[type=search] { font: inherit; font-size: 15px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.btn { font: inherit; font-weight: 700; font-size: 13.5px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.err { color: var(--warn); font-weight: 700; font-size: 13px; margin: 0; }
+.err:empty { display: none; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; }
+.kpi .k { font-size: 12px; font-weight: 700; color: var(--muted); }
+.kpi .n { font-family: var(--display); font-weight: 800; font-stretch: 78%; font-size: 40px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.kpi .n small { font-size: 16px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.kpi.hl { background: var(--cover); border-color: var(--cover); }
+.kpi.hl .k, .kpi.hl .s, .kpi.hl .n small { color: var(--gold-soft); }
+.kpi.hl .n { color: var(--gold); }
+
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.chart .gl { stroke: var(--grid); stroke-width: 1; }
+.chart .ax { fill: var(--muted); font: 500 11px var(--mono); }
+.chart .xl { fill: var(--ink); font: 700 12px var(--mono); }
+.chart .bar { fill: var(--bar); }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:hover + .bar, .chart g.on .bar { fill: var(--bar-hi); }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12.5px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); }
+details.tv { margin-top: 8px; }
+details.tv summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+details.tv table { min-width: 0; margin-top: 6px; }
+
+.list-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.list-head .row input { flex: 1 1 200px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; min-width: 620px; }
+th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11px var(--mono); letter-spacing: .1em; color: var(--muted); background: color-mix(in srgb, var(--line) 35%, var(--card)); }
+td.n, td.t, td.i { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.n { color: var(--muted); width: 56px; }
+td.nm { font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+tr.detail td { background: var(--paper); }
+.books { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.book { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.book .bc { font: 700 12px var(--mono); color: var(--muted); }
+.book .bt { font-weight: 700; }
+.book .br { font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+.empty { padding: 28px; text-align: center; color: var(--muted); }
+.dup { display: inline-block; margin-left: 6px; font: 700 11px var(--body); color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 0 5px; }
+.miss { color: var(--warn); font-weight: 700; }
+.ok-msg { margin: 0 0 10px; font-weight: 700; font-size: 13.5px; color: var(--ok); }
+.ok-msg.bad { color: var(--warn); }
+.ok-msg:empty { display: none; }
+.btn.arm { background: var(--warn); border-color: var(--warn); color: #fff; }
+.rank { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rank li { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 10px; align-items: center; font-size: 13.5px; }
+.rank .no { font: 700 12px var(--mono); color: var(--muted); }
+.rank .bar2 { height: 8px; border-radius: 99px; background: var(--bar); margin-top: 3px; }
+.rank .cnt { font: 700 13px var(--mono); }
+.two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+.done-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.done-list div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.done-list b { display: block; } .done-list span { color: var(--muted); font: 500 12px var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="eyebrow">SAHMYOOK UNIVERSITY LIBRARY · ADMIN</div><h1>키보드 필사책 관리</h1></div>
+    <div class="meta"><span id="when">-</span><br><a href="./index.html">학생용 필사책 열기 →</a> <button class="btn" id="logoutBtn" type="button" hidden style="margin-left:8px;padding:5px 12px;font-size:12px">로그아웃</button></div>
+  </header>
+  <div class="demo">시험 모드: 도서관 저장소에 연결되기 전이라, 이 브라우저(이 PC)에서 필사한 기록만 보입니다.</div>
+
+  <section class="card login" id="login" aria-label="관리자 로그인">
+    <h2>관리자 로그인</h2>
+    <form class="row" id="loginForm" autocomplete="off">
+      <input type="text" id="aid" placeholder="아이디" aria-label="관리자 아이디" autocapitalize="off" spellcheck="false" style="flex:1 1 140px">
+      <input type="password" id="key" placeholder="비밀번호" aria-label="관리자 비밀번호" style="flex:1 1 140px">
+      <button class="btn primary" id="loginBtn" type="submit">로그인</button>
+    </form>
+    <p class="err" id="loginErr" role="alert"></p>
+    <p class="note">이 페이지는 학생 학번이 보이므로 주소를 학생들에게 알리지 마세요. 창을 닫거나 로그아웃하면 다시 로그인해야 합니다.</p>
+  </section>
+
+  <div id="dash" hidden>
+    <div class="wrap">
+      <section class="kpis" aria-label="요약">
+        <div class="kpi hl"><span class="k">완성한 필사</span><span class="n" id="kDone">0<small>편</small></span><span class="s">모든 학생 합계</span></div>
+        <div class="kpi"><span class="k">참여 학생</span><span class="n" id="kAll">0<small>명</small></span><span class="s">필사책을 연 학생</span></div>
+        <div class="kpi"><span class="k">완성 학생</span><span class="n" id="kPeople">0<small>명</small></span><span class="s">1편 이상 완성</span></div>
+        <div class="kpi"><span class="k">평균 완성</span><span class="n" id="kAvg">0<small>편</small></span><span class="s">참여 학생 1인당</span></div>
+      </section>
+
+      <div class="two">
+        <section class="card" aria-label="묶음별 완성 현황">
+          <div class="chart-head"><h2>묶음별 완성한 필사 수</h2><span class="note">막대에 마우스를 올리면 숫자가 보입니다</span></div>
+          <div class="chart" id="chart"></div>
+          <details class="tv"><summary>표로 보기</summary><div class="tbl"><table id="chartTable"><thead><tr><th>묶음</th><th>완성한 필사</th></tr></thead><tbody></tbody></table></div></details>
+        </section>
+        <section class="card" aria-label="많이 필사한 작품">
+          <div class="chart-head"><h2>많이 필사한 작품 TOP 10</h2></div>
+          <ol class="rank" id="rank"></ol>
+          <div class="empty" id="rankEmpty" hidden>아직 완성한 필사가 없습니다.</div>
+        </section>
+      </div>
+
+      <section class="card" aria-label="필사 참여자 명단">
+        <div class="list-head">
+          <h2>필사 참여자 명단 <span class="note" id="listCount"></span></h2>
+          <div class="row">
+            <input type="search" id="q" placeholder="이름, 학번, 학과로 찾기" aria-label="명단 검색">
+            <button class="btn" id="copyBtn" type="button">엑셀용 복사</button>
+            <button class="btn" id="csvBtn" type="button">CSV 내려받기</button>
+            <button class="btn" id="pdfBtn" type="button" title="인쇄 창에서 대상(프린터)을 'PDF로 저장'으로 고르세요">PDF 내려받기</button>
+            <button class="btn primary" id="refreshBtn" type="button">새로 고침</button>
+          </div>
+        </div>
+        <div class="tbl"><table><thead><tr><th>NO.</th><th>이름</th><th>학과</th><th>학번</th><th>완성</th><th>마지막 완성</th><th>필사 목록</th></tr></thead><tbody id="tb"></tbody></table>
+          <div class="empty" id="empty" hidden>아직 필사책을 연 학생이 없습니다.</div></div>
+        <p class="note" style="margin-top:10px">완성한 필사가 많은 순서입니다. 학과·학번이 비어 있으면 "미입력"으로 표시합니다. 같은 학번이 두 번 나오면 "중복"으로 표시합니다.</p>
+      </section>
+
+      <section class="card" aria-label="학생 비밀번호 초기화">
+        <div class="list-head">
+          <h2>학생 비밀번호 초기화</h2>
+          <div class="row"><input type="search" id="rq" placeholder="이름 또는 학번으로 학생 찾기" aria-label="초기화할 학생 찾기"></div>
+        </div>
+        <p class="ok-msg" id="rMsg" role="status"></p>
+        <div class="tbl" id="rBox" hidden><table><thead><tr><th>이름</th><th>학과</th><th>학번</th><th>완성</th><th>상태</th><th>초기화</th></tr></thead><tbody id="rtb"></tbody></table>
+          <div class="empty" id="rEmpty" hidden>찾는 학생이 없습니다.</div></div>
+        <p class="note" style="margin-top:10px">비밀번호를 잊은 학생이 오면 <b>학생증으로 본인을 확인한 뒤</b> 찾아서 [초기화]를 두 번 누르세요. 필사한 내용과 완성 기록은 그대로 남고, 학생이 이름과 <b>새 숫자 4자리</b>로 필사책을 열면 그 번호가 새 비밀번호가 됩니다. 비밀번호를 5번 틀려 잠긴 것도 함께 풀립니다.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="books/yun-sky.js"></script>
+<script>
+const KEY_DB = "pilsa-users-v1", KEY_SS = "pilsa-admin-key";
+/* 시험 모드 관리자 확인값(아이디·비밀번호의 해시). 독서 여권 관리자와 같은 계정 */
+const DEMO_HASH = "5393979997b2078d3f888fed26f4b19b31c74f70ed7ecfcb257e7b907c1bd9cd";
+const BUILTIN = [{ id: "seosi", title: "서시 (현대 표기)", group: "기본 글" }, { id: "jindallae", title: "진달래꽃", group: "기본 글" }];
+const BOOKS = Array.isArray(window.PILSA_BOOKS) ? window.PILSA_BOOKS : [];
+const TEXTS = BUILTIN.concat(...BOOKS.map(b => b.items.map((it, n) => ({ id: `${b.id}/${n}`, title: it.title, group: `${b.title.split(" ")[0]}… ${it.part}` }))));
+const TMAP = Object.fromEntries(TEXTS.map(t => [t.id, t]));
+const GROUPS = [...new Set(TEXTS.map(t => t.group)), "직접 추가한 글"];
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const day = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`; };
+const fmt = ms => { const s = Math.round((ms || 0) / 1000); return s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
+let students = [], openRow = null, timer = null;
+
+async function sha(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+const readDb = () => { try { return JSON.parse(localStorage.getItem(KEY_DB) || "{}"); } catch (e) { return {}; } };
+async function fetchData(cred) {
+  let h = ""; try { h = await sha(`ddc-admin:${cred.id}:${cred.key}`); } catch (e) {}
+  if (h !== DEMO_HASH) return { ok: false, error: "wrong" };
+  const db = readDb();
+  return { ok: true, at: new Date().toLocaleString("ko-KR"), students: Object.entries(db).map(([name, u]) => {
+    const mine = Object.fromEntries((u.mine || []).map(t => [t.id, t]));
+    const done = Object.entries(u.prog || {}).filter(([id, p]) => p && p.done && (TMAP[id] || mine[id]))
+      .map(([id, p]) => ({ id, title: (TMAP[id] || mine[id]).title, group: TMAP[id] ? TMAP[id].group : "직접 추가한 글", at: p.doneAt || "", ms: p.ms || 0 }))
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    return { name, dept: (u.student && u.student.dept) || "", sid: (u.student && u.student.sid) || "", done, last: done[0] ? done[0].at : "", reset: !u.hash, locked: u.until > Date.now() };
+  }) };
+}
+
+async function load(cred, silent) {
+  const btn = $("loginBtn"), rb = $("refreshBtn"); btn.disabled = rb.disabled = true;
+  const r = await fetchData(cred); btn.disabled = rb.disabled = false;
+  if (!r.ok) { try { sessionStorage.removeItem(KEY_SS); } catch (e) {} if (!silent) $("loginErr").textContent = "아이디 또는 비밀번호가 맞지 않습니다."; return; }
+  try { sessionStorage.setItem(KEY_SS, JSON.stringify(cred)); } catch (e) {}
+  $("login").hidden = true; $("dash").hidden = false; $("logoutBtn").hidden = false; $("loginErr").textContent = "";
+  students = r.students.sort((a, b) => b.done.length - a.done.length || String(b.last).localeCompare(String(a.last)) || a.name.localeCompare(b.name, "ko"));
+  $("when").textContent = "불러온 시각 " + r.at;
+  render();
+  clearInterval(timer); timer = setInterval(() => load(cred, true), 60000);
+}
+function setN(id, v, unit) { $(id).textContent = ""; $(id).append(String(v), el("small", null, unit)); }
+function render() {
+  const all = students.length, total = students.reduce((a, s) => a + s.done.length, 0), people = students.filter(s => s.done.length).length;
+  setN("kDone", total, "편"); setN("kAll", all, "명"); setN("kPeople", people, "명"); setN("kAvg", all ? (total / all).toFixed(1) : "0", "편");
+  const byGroup = GROUPS.map(g => students.reduce((a, s) => a + s.done.filter(d => d.group === g).length, 0));
+  drawChart(GROUPS.map((g, k) => [g, byGroup[k]]).filter(([g, c], k) => c > 0 || k < GROUPS.length - 1));
+  const cnt = {}; students.forEach(s => s.done.forEach(d => { cnt[d.title] = (cnt[d.title] || 0) + 1; }));
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko")).slice(0, 10), max = top.length ? top[0][1] : 1;
+  const rk = $("rank"); rk.textContent = "";
+  top.forEach(([t, c], i) => { const li = el("li"); const mid = el("div"); mid.append(el("div", null, t)); const b = el("div", "bar2"); b.style.width = (c / max * 100) + "%"; mid.append(b); li.append(el("span", "no", String(i + 1).padStart(2, "0")), mid, el("span", "cnt", c + "명")); rk.append(li); });
+  $("rankEmpty").hidden = top.length > 0;
+  renderList(); renderReset();
+}
+function drawChart(rows) {
+  const box = $("chart"), W = Math.max(320, box.clientWidth || 700), H = 240, L = 34, R = 8, T = 14, B = 46, N = rows.length;
+  const counts = rows.map(r => r[1]), max = Math.max(1, ...counts), step = max <= 5 ? 1 : Math.ceil(max / 4), top = Math.ceil(max / step) * step;
+  const iw = W - L - R, ih = H - T - B, bw = iw / N, barW = Math.min(46, bw * .56);
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), mk = (t, a) => { const e = document.createElementNS(NS, t); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "묶음별 완성한 필사 수: " + rows.map(r => `${r[0]} ${r[1]}편`).join(", "));
+  for (let v = 0; v <= top; v += step) { const y = T + ih - v / top * ih; svg.append(mk("line", { class: "gl", x1: L, x2: W - R, y1: y, y2: y })); const t = mk("text", { class: "ax", x: L - 8, y: y + 4, "text-anchor": "end" }); t.textContent = v; svg.append(t); }
+  const tip = el("div", "tip"); tip.hidden = true;
+  rows.forEach(([g, c], k) => {
+    const cx = L + bw * k + bw / 2, h = c / top * ih, x = cx - barW / 2, y = T + ih - h, r = Math.min(4, h / 2, barW / 2), gg = mk("g", {});
+    const hit = mk("rect", { class: "hit", x: L + bw * k, y: T, width: bw, height: ih + B });
+    const bar = mk("path", { class: "bar", d: h <= 0 ? "" : `M${x},${T + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${T + ih} Z` });
+    const short = g.replace(/^.*… /, "").replace(/ \(.*\)/, "");
+    const xl = mk("text", { class: "xl", x: cx, y: H - 24, "text-anchor": "middle" }); xl.textContent = short.length > 6 ? short.slice(0, 6) + "…" : short;
+    gg.append(hit, bar, xl);
+    const show = () => { gg.classList.add("on"); tip.hidden = false; tip.textContent = `${g} · ${c}편`; tip.style.left = (cx / W * 100) + "%"; tip.style.top = (y / H * 240) + "px"; };
+    const hide = () => { gg.classList.remove("on"); tip.hidden = true; };
+    hit.addEventListener("mouseenter", show); hit.addEventListener("mouseleave", hide); hit.addEventListener("touchstart", show, { passive: true });
+    svg.append(gg);
+  });
+  box.textContent = ""; box.append(svg, tip);
+  const tb = $("chartTable").querySelector("tbody"); tb.textContent = "";
+  rows.forEach(([g, c]) => { const tr = el("tr"); tr.append(el("td", "t", g), el("td", "t", c + "편")); tb.append(tr); });
+}
+function renderList() {
+  const q = $("q").value.trim().toLowerCase(), tb = $("tb"); tb.textContent = "";
+  const dup = {}; students.forEach(s => { if (s.sid) dup[s.sid] = (dup[s.sid] || 0) + 1; });
+  const rows = students.filter(s => !q || `${s.name} ${s.sid} ${s.dept}`.toLowerCase().includes(q));
+  rows.forEach(s => {
+    const tr = el("tr");
+    tr.append(el("td", "n", String(students.indexOf(s) + 1).padStart(2, "0")), el("td", "nm", s.name), el("td", s.dept ? "" : "miss", s.dept || "미입력"));
+    const iTd = el("td", "i" + (s.sid ? "" : " miss"), s.sid || "미입력"); if (s.sid && dup[s.sid] > 1) iTd.append(el("span", "dup", "중복"));
+    const bTd = el("td"), b = el("button", "btn", openRow === s.name ? "접기" : "보기"); b.type = "button"; b.disabled = !s.done.length;
+    b.addEventListener("click", () => { openRow = openRow === s.name ? null : s.name; renderList(); }); bTd.append(b);
+    tr.append(iTd, el("td", "t", s.done.length + "편"), el("td", "t", day(s.last) || "-"), bTd); tb.append(tr);
+    if (openRow === s.name) {
+      const dr = el("tr", "detail"), td = el("td"); td.colSpan = 7; const box = el("div", "done-list");
+      s.done.forEach(d => { const c = el("div"); c.append(el("b", null, d.title), el("span", null, `${day(d.at)} · ${fmt(d.ms)}`)); box.append(c); });
+      td.append(box); dr.append(td); tb.append(dr);
+    }
+  });
+  $("empty").hidden = rows.length > 0; $("empty").textContent = students.length ? "검색 결과가 없습니다." : "아직 필사책을 연 학생이 없습니다.";
+  $("listCount").textContent = `· ${students.length}명`;
+}
+const tableRows = () => [["순위", "이름", "학과", "학번", "완성 편수", "마지막 완성일", "완성한 작품"]].concat(students.map((s, i) => [i + 1, s.name, s.dept, s.sid, s.done.length, day(s.last), s.done.map(d => d.title).join(", ")]));
+$("copyBtn").addEventListener("click", () => {
+  navigator.clipboard.writeText(tableRows().map(r => r.join("\t")).join("\n")).then(() => { $("copyBtn").textContent = "복사했습니다"; setTimeout(() => $("copyBtn").textContent = "엑셀용 복사", 2000); }).catch(() => { $("copyBtn").textContent = "복사가 막혔습니다"; });
+});
+const ymd = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+$("csvBtn").addEventListener("click", () => {
+  const esc = v => { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + tableRows().map(r => r.map(esc).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `필사책_참여자_${ymd()}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+$("pdfBtn").addEventListener("click", () => {
+  const h = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const total = students.reduce((a, s) => a + s.done.length, 0), d = new Date();
+  const rows = students.map((s, i) => `<tr><td class="c">${i + 1}</td><td><b>${h(s.name)}</b></td><td>${h(s.dept)}</td><td class="c">${h(s.sid)}</td><td class="c">${s.done.length}</td><td class="c">${h(day(s.last))}</td><td class="w">${h(s.done.map(x => x.title).join(", "))}</td></tr>`).join("")
+    || `<tr><td colspan="7" class="c" style="padding:24px">아직 필사책을 연 학생이 없습니다.</td></tr>`;
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>필사책_참여자_${ymd()}</title><style>
+    @page { size: A4; margin: 14mm 12mm; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #111; font-size: 10pt; margin: 0; }
+    h1 { font-size: 17pt; margin: 0 0 4px; color: #00295e; } .sub { color: #444; font-size: 9.5pt; margin: 0 0 12px; }
+    table { width: 100%; border-collapse: collapse; } thead { display: table-header-group; } tr { page-break-inside: avoid; }
+    th, td { border: 1px solid #889; padding: 5px 6px; text-align: left; vertical-align: top; } th { background: #e3ecf8; font-size: 9pt; text-align: center; }
+    td.c { text-align: center; white-space: nowrap; } td.w { font-size: 8.5pt; color: #333; } .foot { margin-top: 10px; font-size: 8.5pt; color: #555; }
+  </style></head><body><h1>키보드 필사책 참여자 명단</h1>
+  <p class="sub">삼육대학교 도서관 · 출력 ${d.toLocaleString("ko-KR")} · 참여 ${students.length}명 · 완성한 필사 합계 ${total}편 · 시험 모드 자료</p>
+  <table><thead><tr><th>순위</th><th>이름</th><th>학과</th><th>학번</th><th>완성</th><th>마지막 완성</th><th>완성한 작품</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="foot">개인정보(이름·학과·학번) 포함 문서입니다. 용도가 끝나면 파기해 주세요.</p></body></html>`;
+  const old = $("pdfFrame"); if (old) old.remove();
+  const f = document.createElement("iframe"); f.id = "pdfFrame"; f.setAttribute("aria-hidden", "true"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"; document.body.append(f);
+  const doc = f.contentDocument; doc.open(); doc.write(html); doc.close();
+  const prev = document.title; document.title = `필사책_참여자_${ymd()}`;
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); document.title = prev; }, 250);
+});
+
+/* 학생 비밀번호 초기화 */
+const resetDone = new Set();
+function renderReset() {
+  const q = $("rq").value.trim().toLowerCase(), tb = $("rtb"); tb.textContent = "";
+  if (!q) { $("rBox").hidden = true; return; }
+  const rows = students.filter(s => `${s.name} ${s.sid}`.toLowerCase().includes(q)).slice(0, 30);
+  $("rBox").hidden = false; $("rEmpty").hidden = rows.length > 0;
+  rows.forEach(s => {
+    const tr = el("tr"), td = el("td"), b = el("button", "btn", "초기화"); b.type = "button";
+    const done = resetDone.has(s.name) || s.reset; if (done) { b.disabled = true; b.textContent = "초기화됨"; }
+    b.addEventListener("click", () => {
+      if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.classList.add("arm"); b.textContent = "한 번 더 누르면 초기화"; setTimeout(() => { if (b.dataset.arm === "1") { b.dataset.arm = ""; b.classList.remove("arm"); b.textContent = "초기화"; } }, 4000); return; }
+      const db = readDb(); const m = $("rMsg");
+      if (!db[s.name]) { m.className = "ok-msg bad"; m.textContent = `${s.name} 학생을 찾지 못했습니다. [새로 고침] 후 다시 해 주세요.`; return; }
+      db[s.name].hash = ""; db[s.name].fails = 0; db[s.name].until = 0;
+      try { localStorage.setItem(KEY_DB, JSON.stringify(db)); } catch (e) { m.className = "ok-msg bad"; m.textContent = "저장하지 못했습니다."; return; }
+      resetDone.add(s.name); s.reset = true; m.className = "ok-msg";
+      m.textContent = `${s.name} 학생의 비밀번호를 초기화했습니다. 이제 학생이 이름과 새 숫자 4자리로 필사책을 열면 그 번호가 새 비밀번호가 됩니다.`;
+      renderReset();
+    });
+    td.append(b);
+    tr.append(el("td", "nm", s.name), el("td", null, s.dept || "-"), el("td", "i", s.sid || "-"), el("td", "t", s.done.length + "편"), el("td", done ? "miss" : null, done ? "새 비밀번호 대기" : s.locked ? "잠김(5회 오류)" : "사용 중"), td);
+    tb.append(tr);
+  });
+}
+$("rq").addEventListener("input", () => { $("rMsg").textContent = ""; renderReset(); });
+$("q").addEventListener("input", renderList);
+const savedCred = () => { try { return JSON.parse(sessionStorage.getItem(KEY_SS) || "null"); } catch (e) { return null; } };
+$("refreshBtn").addEventListener("click", () => { const c = savedCred(); if (c) load(c, false); });
+$("loginForm").addEventListener("submit", e => { e.preventDefault(); const id = $("aid").value.trim(), key = $("key").value; if (!id || !key) { $("loginErr").textContent = "아이디와 비밀번호를 입력해 주세요."; return; } $("key").value = ""; load({ id, key }, false); });
+$("logoutBtn").addEventListener("click", () => {
+  try { sessionStorage.removeItem(KEY_SS); } catch (e) {}
+  clearInterval(timer); students = []; openRow = null; $("tb").textContent = ""; $("rq").value = ""; $("rMsg").textContent = ""; $("rBox").hidden = true; resetDone.clear();
+  $("dash").hidden = true; $("login").hidden = false; $("logoutBtn").hidden = true; $("when").textContent = "-"; $("aid").value = ""; $("aid").focus();
+});
+let rT; addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (!$("dash").hidden) render(); }, 150); });
+{ const c0 = savedCred(); if (c0 && c0.id && c0.key) load(c0, true); }
+</script>
+</body>
+</html>
